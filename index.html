@@ -1,0 +1,1235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚡ 硬件学习督促站</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --card: #334155;
+    --accent: #38bdf8;
+    --accent2: #818cf8;
+    --green: #4ade80;
+    --orange: #fb923c;
+    --red: #f87171;
+    --pomodoro: #e94560;
+    --pomodoro-glow: rgba(233, 69, 96, 0.25);
+    --short: #36d399;
+    --short-glow: rgba(54, 211, 153, 0.25);
+    --long: #818cf8;
+    --long-glow: rgba(129, 140, 248, 0.25);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --radius: 14px;
+    --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ===== Header ===== */
+  header {
+    text-align: center;
+    padding: 32px 20px 16px;
+    background: linear-gradient(180deg, rgba(56,189,248,0.06) 0%, transparent 100%);
+  }
+  header h1 {
+    font-size: 2rem;
+    font-weight: 800;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  header p { color: var(--muted); font-size: 0.9rem; margin-top: 4px; }
+  .streak-bar {
+    display: inline-flex; align-items: center; gap: 8px;
+    margin-top: 10px; padding: 6px 18px;
+    background: var(--surface); border: 1px solid rgba(251,146,60,0.3);
+    border-radius: 20px; font-size: 0.85rem; color: var(--orange);
+  }
+
+  /* ===== Tabs ===== */
+  .main-tabs {
+    display: flex; justify-content: center; gap: 4px;
+    padding: 12px 20px;
+    position: sticky; top: 0; z-index: 50;
+    background: var(--bg);
+  }
+  .main-tab {
+    padding: 8px 20px; border: none; border-radius: 8px;
+    background: transparent; color: var(--muted);
+    font-size: 0.85rem; font-weight: 600; cursor: pointer;
+    transition: var(--transition);
+  }
+  .main-tab.active { background: var(--accent); color: #000; }
+  .main-tab:hover:not(.active) { color: var(--text); background: rgba(255,255,255,0.05); }
+
+  /* ===== Panels ===== */
+  .panel { display: none; padding: 0 20px 32px; max-width: 900px; margin: 0 auto; }
+  .panel.active { display: block; }
+
+  /* ===== Cards ===== */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px;
+    border: 1px solid rgba(255,255,255,0.05);
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: 1rem; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .card h2 .icon { font-size: 1.2rem; }
+
+  /* ===== Roadmap ===== */
+  .roadmap { position: relative; padding-left: 28px; }
+  .roadmap::before {
+    content: ''; position: absolute; left: 10px; top: 0; bottom: 0;
+    width: 2px; background: linear-gradient(180deg, var(--accent), var(--accent2), var(--green));
+    border-radius: 1px;
+  }
+  .roadmap-item {
+    position: relative; margin-bottom: 16px;
+    background: var(--card); border-radius: 10px;
+    padding: 14px 16px; cursor: pointer;
+    transition: var(--transition); user-select: none;
+  }
+  .roadmap-item:hover { transform: translateX(4px); background: #3e5068; }
+  .roadmap-item::before {
+    content: ''; position: absolute; left: -22px; top: 18px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--card); border: 2px solid var(--muted);
+    transition: var(--transition);
+  }
+  .roadmap-item.done::before { background: var(--green); border-color: var(--green); }
+  .roadmap-item.done { opacity: 0.5; }
+  .roadmap-item.done .rm-name { text-decoration: line-through; }
+  .rm-header { display: flex; align-items: center; gap: 10px; }
+  .rm-check {
+    width: 20px; height: 20px; border-radius: 6px;
+    border: 2px solid var(--muted); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: var(--transition); font-size: 0.7rem;
+  }
+  .roadmap-item.done .rm-check { background: var(--green); border-color: var(--green); color: #000; }
+  .rm-name { flex: 1; font-size: 0.9rem; font-weight: 600; }
+  .rm-tag {
+    font-size: 0.65rem; padding: 2px 8px; border-radius: 10px;
+    font-weight: 600;
+  }
+  .rm-tag.easy { background: rgba(74,222,128,0.15); color: var(--green); }
+  .rm-tag.mid { background: rgba(251,146,60,0.15); color: var(--orange); }
+  .rm-tag.hard { background: rgba(248,113,113,0.15); color: var(--red); }
+  .rm-desc {
+    font-size: 0.78rem; color: var(--muted);
+    margin-top: 6px; padding-left: 30px;
+    line-height: 1.5;
+  }
+
+  /* ===== Progress Ring ===== */
+  .progress-row { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .ring-wrap { position: relative; width: 100px; height: 100px; flex-shrink: 0; }
+  .ring-wrap svg { transform: rotate(-90deg); }
+  .ring-wrap .pct {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; font-weight: 700; color: var(--accent);
+  }
+  .stats-col { flex: 1; min-width: 160px; }
+  .stat-row {
+    display: flex; justify-content: space-between;
+    padding: 5px 0; font-size: 0.85rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+  .stat-row:last-child { border: none; }
+  .stat-val { font-weight: 600; color: var(--accent); }
+
+  /* ===== Pomodoro Timer ===== */
+  .timer-container { display: flex; justify-content: center; padding: 10px 0; }
+  .timer-ring { position: relative; width: 240px; height: 240px; }
+  .timer-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .timer-ring .track { fill: none; stroke: rgba(255,255,255,0.06); stroke-width: 8; }
+  .timer-ring .progress-bar {
+    fill: none; stroke: var(--pomodoro); stroke-width: 8;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s linear, stroke var(--transition);
+    filter: drop-shadow(0 0 6px var(--pomodoro-glow));
+  }
+  .timer-ring .progress-bar.short { stroke: var(--short); filter: drop-shadow(0 0 6px var(--short-glow)); }
+  .timer-ring .progress-bar.long { stroke: var(--long); filter: drop-shadow(0 0 6px var(--long-glow)); }
+  .timer-inner {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .timer-digits {
+    font-size: 3.2rem; font-weight: 700;
+    font-variant-numeric: tabular-nums; letter-spacing: 3px;
+  }
+  .timer-label { font-size: 0.75rem; color: var(--muted); margin-top: 6px; text-transform: uppercase; letter-spacing: 2px; }
+  .timer-label.running { color: var(--pomodoro); }
+
+  .pulse-ring {
+    position: absolute; inset: -8px; border-radius: 50%;
+    border: 2px solid transparent; opacity: 0;
+    animation: pulse 2s ease-out infinite;
+  }
+  .pulse-ring.active { border-color: var(--pomodoro); opacity: 1; }
+  @keyframes pulse {
+    0% { transform: scale(1); opacity: 0.5; }
+    100% { transform: scale(1.12); opacity: 0; }
+  }
+
+  /* Mode Tabs */
+  .timer-modes { display: flex; gap: 4px; justify-content: center; margin-bottom: 14px; }
+  .timer-mode {
+    padding: 6px 16px; border: none; border-radius: 8px;
+    background: transparent; color: var(--muted);
+    font-size: 0.8rem; font-weight: 600; cursor: pointer;
+    transition: var(--transition);
+  }
+  .timer-mode.active { color: #fff; }
+  .timer-mode[data-m="pomo"].active { background: var(--pomodoro); }
+  .timer-mode[data-m="short"].active { background: var(--short); color: #000; }
+  .timer-mode[data-m="long"].active { background: var(--long); }
+
+  /* Controls */
+  .timer-controls { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
+  .btn {
+    border: none; border-radius: 50%; cursor: pointer;
+    transition: var(--transition);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .btn-play {
+    width: 60px; height: 60px;
+    background: var(--pomodoro); color: #fff; font-size: 1.3rem;
+    box-shadow: 0 4px 20px var(--pomodoro-glow);
+  }
+  .btn-play:hover { transform: scale(1.08); }
+  .btn-ctrl {
+    width: 42px; height: 42px;
+    background: var(--card); color: var(--muted); font-size: 1rem;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .btn-ctrl:hover { color: var(--text); background: #475569; }
+
+  .pomo-info {
+    text-align: center; margin-top: 10px;
+    font-size: 0.8rem; color: var(--muted);
+  }
+  .pomo-info strong { color: var(--green); }
+
+  /* ===== Topic Checklist ===== */
+  .topic-list { list-style: none; }
+  .topic-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; margin-bottom: 6px;
+    background: var(--card); border-radius: 8px;
+    cursor: pointer; transition: var(--transition);
+    user-select: none;
+  }
+  .topic-item:hover { background: #3e5068; }
+  .topic-item.done { opacity: 0.45; }
+  .topic-item.done .topic-name { text-decoration: line-through; }
+  .topic-check {
+    width: 20px; height: 20px; border-radius: 6px;
+    border: 2px solid var(--muted); flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    transition: var(--transition); font-size: 0.7rem;
+  }
+  .topic-item.done .topic-check { background: var(--green); border-color: var(--green); color: #000; }
+  .topic-name { flex: 1; font-size: 0.88rem; }
+  .topic-tag { font-size: 0.65rem; padding: 2px 8px; border-radius: 10px; }
+  .topic-tag.easy { background: rgba(74,222,128,0.15); color: var(--green); }
+  .topic-tag.mid { background: rgba(251,146,60,0.15); color: var(--orange); }
+  .topic-tag.hard { background: rgba(248,113,113,0.15); color: var(--red); }
+
+  .add-row { display: flex; gap: 8px; margin-top: 12px; }
+  .add-row input {
+    flex: 1; padding: 10px 14px;
+    background: var(--card); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; color: var(--text); font-size: 0.85rem; outline: none;
+  }
+  .add-row input:focus { border-color: var(--accent); }
+  .add-row select {
+    padding: 8px; background: var(--card); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 8px; color: var(--text); font-size: 0.8rem;
+  }
+  .btn-add {
+    padding: 8px 16px; background: var(--accent); color: #000;
+    border: none; border-radius: 8px; font-size: 0.8rem;
+    font-weight: 600; cursor: pointer; transition: var(--transition);
+  }
+  .btn-add:hover { background: #7dd3fc; }
+
+  /* ===== Category Filter ===== */
+  .cat-filters { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cat-btn {
+    padding: 5px 12px; border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 16px; background: transparent; color: var(--muted);
+    font-size: 0.75rem; cursor: pointer; transition: var(--transition);
+  }
+  .cat-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+  .cat-btn:hover:not(.active) { color: var(--text); }
+
+  /* ===== Weekly Chart ===== */
+  .week-chart { display: flex; align-items: flex-end; gap: 8px; height: 120px; }
+  .week-col {
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; gap: 4px; height: 100%; justify-content: flex-end;
+  }
+  .week-bar {
+    width: 100%; border-radius: 4px 4px 0 0;
+    background: linear-gradient(180deg, var(--accent), var(--accent2));
+    min-height: 2px; transition: height 0.4s;
+  }
+  .week-bar.today { box-shadow: 0 0 10px rgba(56,189,248,0.4); }
+  .week-day { font-size: 0.7rem; color: var(--muted); }
+  .week-val { font-size: 0.65rem; color: var(--accent); font-weight: 600; }
+
+  /* ===== Tips ===== */
+  .tips-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 10px;
+  }
+  .tip-card {
+    background: var(--card); border-radius: 10px; padding: 14px;
+    border-left: 3px solid var(--accent);
+  }
+  .tip-card strong { font-size: 0.85rem; }
+  .tip-card p { font-size: 0.78rem; color: var(--muted); margin-top: 4px; line-height: 1.5; }
+
+  /* ===== Log ===== */
+  .log-list { max-height: 200px; overflow-y: auto; }
+  .log-entry {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.03);
+    font-size: 0.8rem;
+  }
+  .log-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .log-dot.pomo { background: var(--pomodoro); }
+  .log-dot.topic { background: var(--green); }
+  .log-time { color: var(--muted); min-width: 44px; }
+
+  /* ===== Notification ===== */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--card); color: var(--text);
+    padding: 14px 22px; border-radius: 10px;
+    border-left: 4px solid var(--accent);
+    font-size: 0.88rem; z-index: 200;
+    transform: translateY(80px); opacity: 0;
+    transition: all 0.35s ease;
+    max-width: 300px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* ===== Modal ===== */
+  .modal-bg {
+    display: none; position: fixed; inset: 0;
+    background: rgba(0,0,0,0.6); z-index: 100;
+    align-items: center; justify-content: center;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: var(--radius);
+    padding: 28px; width: 90%; max-width: 360px;
+    border: 1px solid rgba(255,255,255,0.08);
+    text-align: center;
+  }
+  .modal h3 { margin-bottom: 8px; }
+  .modal p { color: var(--muted); font-size: 0.88rem; margin-bottom: 18px; white-space: pre-line; }
+  .modal .btn-close {
+    padding: 10px 28px; background: var(--accent); color: #000;
+    border: none; border-radius: 8px; font-weight: 600;
+    cursor: pointer; transition: var(--transition);
+  }
+  .modal .btn-close:hover { background: #7dd3fc; }
+
+  /* ===== Settings ===== */
+  .setting-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.04);
+    font-size: 0.88rem;
+  }
+  .setting-row:last-child { border: none; }
+  .setting-btns { display: flex; align-items: center; gap: 6px; }
+  .sbtn {
+    width: 28px; height: 28px; border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.1); background: var(--card);
+    color: var(--text); font-size: 0.9rem; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: var(--transition);
+  }
+  .sbtn:hover { background: var(--accent); color: #000; }
+  .sval { min-width: 30px; text-align: center; font-weight: 600; }
+
+  /* ===== Confetti ===== */
+  .confetti {
+    position: fixed; top: -10px; z-index: 300;
+    pointer-events: none;
+    animation: confettiFall 3s ease-in forwards;
+  }
+  @keyframes confettiFall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity: 0; }
+  }
+
+  /* ===== Responsive ===== */
+  @media (max-width: 600px) {
+    header h1 { font-size: 1.5rem; }
+    .timer-ring { width: 200px; height: 200px; }
+    .timer-digits { font-size: 2.5rem; }
+    .panel { padding: 0 14px 24px; }
+  }
+
+  /* ===== Video Section ===== */
+  .vid-section { margin-bottom: 20px; }
+  .vid-section:last-child { margin-bottom: 0; }
+  .vid-section-title {
+    font-size: 0.85rem; font-weight: 700; color: var(--accent);
+    margin-bottom: 10px; padding-left: 4px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .vid-section-title::before {
+    content: ''; width: 3px; height: 14px;
+    background: var(--accent); border-radius: 2px;
+  }
+  .vid-grid { display: flex; flex-direction: column; gap: 8px; }
+  .vid-card {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px; background: var(--card);
+    border-radius: 10px; text-decoration: none; color: var(--text);
+    transition: var(--transition); cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.04);
+  }
+  .vid-card:hover {
+    transform: translateX(4px);
+    background: #3e5068;
+    border-color: rgba(56,189,248,0.2);
+  }
+  .vid-thumb {
+    width: 44px; height: 44px; border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; flex-shrink: 0;
+  }
+  .vid-info { flex: 1; min-width: 0; }
+  .vid-title {
+    font-size: 0.88rem; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .vid-meta {
+    font-size: 0.72rem; color: var(--muted); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .vid-card::after {
+    content: '↗'; font-size: 0.8rem; color: var(--muted);
+    flex-shrink: 0; transition: var(--transition);
+  }
+  .vid-card:hover::after { color: var(--accent); }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--card); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ 硬件学习督促站</h1>
+  <p>用番茄钟驱动你的硬件学习之路</p>
+  <div class="streak-bar">🔥 连续学习 <strong id="streakNum">0</strong> 天</div>
+</header>
+
+<!-- Main Tabs -->
+<div class="main-tabs">
+  <button class="main-tab active" data-panel="timer" onclick="switchPanel('timer')">🍅 番茄钟</button>
+  <button class="main-tab" data-panel="roadmap" onclick="switchPanel('roadmap')">🗺️ 学习路线</button>
+  <button class="main-tab" data-panel="topics" onclick="switchPanel('topics')">📚 知识清单</button>
+  <button class="main-tab" data-panel="stats" onclick="switchPanel('stats')">📊 统计</button>
+  <button class="main-tab" data-panel="videos" onclick="switchPanel('videos')">🎬 视频</button>
+</div>
+
+<!-- ===== Panel: Timer ===== -->
+<div class="panel active" id="panel-timer">
+  <div class="card">
+    <div class="timer-modes">
+      <button class="timer-mode active" data-m="pomo" onclick="switchTimerMode('pomo')">专注 25分</button>
+      <button class="timer-mode" data-m="short" onclick="switchTimerMode('short')">短休 5分</button>
+      <button class="timer-mode" data-m="long" onclick="switchTimerMode('long')">长休 15分</button>
+    </div>
+    <div class="timer-container">
+      <div class="timer-ring">
+        <svg viewBox="0 0 240 240">
+          <circle class="track" cx="120" cy="120" r="106"/>
+          <circle class="progress-bar" id="progressCircle" cx="120" cy="120" r="106"
+            stroke-dasharray="665.97" stroke-dashoffset="0"/>
+        </svg>
+        <div class="pulse-ring" id="pulseRing"></div>
+        <div class="timer-inner">
+          <div class="timer-digits" id="timerDigits">25:00</div>
+          <div class="timer-label" id="timerLabel">准备开始</div>
+        </div>
+      </div>
+    </div>
+    <div class="timer-controls">
+      <button class="btn btn-ctrl" onclick="skipTimer()" title="跳过">⏭</button>
+      <button class="btn btn-play" id="btnPlay" onclick="toggleTimer()">▶</button>
+      <button class="btn btn-ctrl" onclick="resetTimer()" title="重置">↺</button>
+    </div>
+    <div class="pomo-info">今日番茄: <strong id="todayPomos">0</strong> 个 · 今日学习: <strong id="todayMin">0</strong> 分钟</div>
+  </div>
+
+  <!-- Current Task -->
+  <div class="card">
+    <h2><span class="icon">🎯</span> 当前学习任务</h2>
+    <div class="add-row">
+      <input id="taskInput" placeholder="输入你正在学习的内容…" maxlength="40">
+      <button class="btn-add" onclick="addTask()">添加</button>
+    </div>
+    <div style="margin-top:10px;" id="taskList"></div>
+  </div>
+
+  <!-- Quick Tips -->
+  <div class="card">
+    <h2><span class="icon">💡</span> 今日提示</h2>
+    <div id="dailyTip" style="font-size:0.85rem;color:var(--muted);line-height:1.6;"></div>
+  </div>
+</div>
+
+<!-- ===== Panel: Roadmap ===== -->
+<div class="panel" id="panel-roadmap">
+  <div class="card">
+    <h2><span class="icon">🗺️</span> 硬件学习路线图</h2>
+    <p style="font-size:0.8rem;color:var(--muted);margin-bottom:16px;">按照推荐顺序学习，点击标记完成</p>
+    <div class="roadmap" id="roadmapList"></div>
+  </div>
+</div>
+
+<!-- ===== Panel: Topics ===== -->
+<div class="panel" id="panel-topics">
+  <!-- Progress -->
+  <div class="card">
+    <h2><span class="icon">📊</span> 学习进度</h2>
+    <div class="progress-row">
+      <div class="ring-wrap">
+        <svg width="100" height="100">
+          <circle cx="50" cy="50" r="42" fill="none" stroke="var(--card)" stroke-width="8"/>
+          <circle id="progressRing" cx="50" cy="50" r="42" fill="none" stroke="var(--accent)"
+            stroke-width="8" stroke-linecap="round"
+            stroke-dasharray="263.89" stroke-dashoffset="263.89"/>
+        </svg>
+        <div class="pct" id="progressPct">0%</div>
+      </div>
+      <div class="stats-col">
+        <div class="stat-row"><span>已完成</span><span class="stat-val" id="statDone">0</span></div>
+        <div class="stat-row"><span>总计</span><span class="stat-val" id="statTotal">0</span></div>
+        <div class="stat-row"><span>今日学习</span><span class="stat-val" id="statTodayMin">0 分钟</span></div>
+        <div class="stat-row"><span>累计学习</span><span class="stat-val" id="statAllMin">0 分钟</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Topic List -->
+  <div class="card">
+    <h2><span class="icon">📚</span> 知识点清单</h2>
+    <div class="cat-filters" id="catFilters"></div>
+    <ul class="topic-list" id="topicList"></ul>
+    <div class="add-row">
+      <input id="newTopicInput" placeholder="添加知识点…" maxlength="40">
+      <select id="newTopicCat"><option value="数字电路">数字电路</option><option value="HDL">HDL</option><option value="FPGA">FPGA</option><option value="模拟电路">模拟电路</option><option value="PCB">PCB</option><option value="嵌入式">嵌入式</option><option value="通信协议">通信协议</option><option value="其他">其他</option></select>
+      <select id="newTopicTag"><option value="easy">基础</option><option value="mid">进阶</option><option value="hard">困难</option></select>
+      <button class="btn-add" onclick="addTopic()">添加</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Panel: Stats ===== -->
+<div class="panel" id="panel-stats">
+  <div class="card">
+    <h2><span class="icon">📅</span> 本周学习时间</h2>
+    <div class="week-chart" id="weekChart"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="icon">📝</span> 学习日志</h2>
+    <div class="log-list" id="logList"></div>
+  </div>
+
+  <div class="card">
+    <h2><span class="icon">🧠</span> 硬件学习小贴士</h2>
+    <div class="tips-grid">
+      <div class="tip-card"><strong style="color:var(--accent);">📐 数字电路</strong><p>先掌握布尔代数和逻辑门，再学习组合逻辑与时序逻辑。</p></div>
+      <div class="tip-card"><strong style="color:var(--accent2);">🔧 Verilog/VHDL</strong><p>多写 testbench，用仿真工具验证每个模块后再集成。</p></div>
+      <div class="tip-card"><strong style="color:var(--green);">🖥️ FPGA</strong><p>从点亮 LED 开始，逐步到状态机、UART、SPI 驱动。</p></div>
+      <div class="tip-card"><strong style="color:var(--orange);">⚡ 模拟电路</strong><p>理解三极管和运放原理，多用 SPICE 仿真验证。</p></div>
+      <div class="tip-card"><strong style="color:var(--red);">🎨 PCB</strong><p>先画原理图再布局布线，注意电源与信号完整性。</p></div>
+      <div class="tip-card"><strong style="color:var(--accent);">🤖 嵌入式</strong><p>掌握 C 语言与寄存器操作，学会看数据手册和时序图。</p></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="icon">⚙️</span> 设置</h2>
+    <div class="setting-row">
+      <span>专注时长</span>
+      <div class="setting-btns">
+        <button class="sbtn" onclick="adj('pomo',-5)">−</button>
+        <span class="sval" id="sPomo">25</span>
+        <button class="sbtn" onclick="adj('pomo',5)">+</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <span>短休时长</span>
+      <div class="setting-btns">
+        <button class="sbtn" onclick="adj('short',-1)">−</button>
+        <span class="sval" id="sShort">5</span>
+        <button class="sbtn" onclick="adj('short',1)">+</button>
+      </div>
+    </div>
+    <div class="setting-row">
+      <span>长休时长</span>
+      <div class="setting-btns">
+        <button class="sbtn" onclick="adj('long',-5)">−</button>
+        <span class="sval" id="sLong">15</span>
+        <button class="sbtn" onclick="adj('long',5)">+</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Panel: Videos ===== -->
+<div class="panel" id="panel-videos">
+  <div class="card">
+    <h2><span class="icon">🎬</span> 硬件学习视频资源</h2>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:16px;">精选B站优质硬件学习视频，点击直接跳转观看</p>
+
+    <!-- 数字电路 -->
+    <div class="vid-section">
+      <div class="vid-section-title">📐 数字电路</div>
+      <div class="vid-grid">
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1cW411c7QL" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#38bdf8,#0ea5e9);">📺</div>
+          <div class="vid-info">
+            <div class="vid-title">清华大学 王红 数字电路</div>
+            <div class="vid-meta">名校经典课程 · 门电路到时序电路</div>
+          </div>
+        </a>
+        <a class="vid-card" href="https://www.bilibili.com/video/BV19W411H7As" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#818cf8,#6366f1);">🎓</div>
+          <div class="vid-info">
+            <div class="vid-title">数字电子技术基础 阎石</div>
+            <div class="vid-meta">经典教材配套 · 考研必备</div>
+          </div>
+        </a>
+        <a class="vid-card" href="https://www.bilibili.com/video/BV18E411E7zY" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#4ade80,#22c55e);">💻</div>
+          <div class="vid-info">
+            <div class="vid-title">Nand2Tetris 从与非门到俄罗斯方块</div>
+            <div class="vid-meta">经典计算机系统入门 · 中文字幕</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- Verilog / HDL -->
+    <div class="vid-section">
+      <div class="vid-section-title">🔧 Verilog / HDL</div>
+      <div class="vid-grid">
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1EV411N7mX" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#fb923c,#f97316);">⚡</div>
+          <div class="vid-info">
+            <div class="vid-title">小梅哥 Verilog 教程</div>
+            <div class="vid-meta">B站最火FPGA教学 · 零基础入门</div>
+          </div>
+        </a>
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1hE411G7Jk" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#f87171,#ef4444);">🔥</div>
+          <div class="vid-info">
+            <div class="vid-title">野火 Verilog 教程</div>
+            <div class="vid-meta">系统完整 · 配套开发板资料</div>
+          </div>
+        </a>
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1JE411G7mD" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#38bdf8,#06b6d4);">📘</div>
+          <div class="vid-info">
+            <div class="vid-title">正点原子 Verilog 教程</div>
+            <div class="vid-meta">HAL库到寄存器 · 资料齐全</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- FPGA -->
+    <div class="vid-section">
+      <div class="vid-section-title">🖥️ FPGA 开发</div>
+      <div class="vid-grid">
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1fE411G7YY" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#a78bfa,#7c3aed);">🛠️</div>
+          <div class="vid-info">
+            <div class="vid-title">Vivado FPGA 开发实战</div>
+            <div class="vid-meta">Xilinx 平台 · 工程创建到上板调试</div>
+          </div>
+        </a>
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1cE411G7mY" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#4ade80,#16a34a);">🧩</div>
+          <div class="vid-info">
+            <div class="vid-title">FPGA 项目实战合集</div>
+            <div class="vid-meta">UART/SPI/VGA/DDS 实战项目</div>
+          </div>
+        </a>
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1wE411G7Jk" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#facc15,#eab308);">🏆</div>
+          <div class="vid-info">
+            <div class="vid-title">RISC-V CPU 设计实战</div>
+            <div class="vid-meta">从零实现CPU · 高阶项目</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- 模拟电路 -->
+    <div class="vid-section">
+      <div class="vid-section-title">⚡ 模拟电路</div>
+      <div class="vid-grid">
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1GJ411E7vF" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#fb923c,#ea580c);">🔌</div>
+          <div class="vid-info">
+            <div class="vid-title">华成英 模拟电子技术基础</div>
+            <div class="vid-meta">清华大学经典课程 · 运放/三极管</div>
+          </div>
+        </a>
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1W7411G7Jk" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#f87171,#dc2626);">📡</div>
+          <div class="vid-info">
+            <div class="vid-title">郑益慧 模拟电路</div>
+            <div class="vid-meta">西安电子科技大学 · 讲解清晰</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- 嵌入式 -->
+    <div class="vid-section">
+      <div class="vid-section-title">🤖 嵌入式开发</div>
+      <div class="vid-grid">
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1gW411n7Qh" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#4ade80,#15803d);">⚙️</div>
+          <div class="vid-info">
+            <div class="vid-title">STM32 入门教程 江科大</div>
+            <div class="vid-meta">B站最火STM32 · 零基础友好</div>
+          </div>
+        </a>
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1qW411n7Qh" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#818cf8,#4f46e5);">🎯</div>
+          <div class="vid-info">
+            <div class="vid-title">正点原子 STM32 系列</div>
+            <div class="vid-meta">HAL库开发 · 配套板卡资料</div>
+          </div>
+        </a>
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1hW411n7Qh" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#38bdf8,#0284c7);">🔥</div>
+          <div class="vid-info">
+            <div class="vid-title">野火 STM32 零死角</div>
+            <div class="vid-meta">寄存器+HAL双讲 · FreeRTOS</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- PCB -->
+    <div class="vid-section">
+      <div class="vid-section-title">🎨 PCB 设计</div>
+      <div class="vid-grid">
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1qE411G7mY" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#a78bfa,#7c3aed);">🖼️</div>
+          <div class="vid-info">
+            <div class="vid-title">凡亿教育 PCB设计</div>
+            <div class="vid-meta">KiCad/AD/Allegro · 免费入门</div>
+          </div>
+        </a>
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1hE411G7Jk" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#fb923c,#c2410c);">📏</div>
+          <div class="vid-info">
+            <div class="vid-title">郑振宇 PCB Layout 教程</div>
+            <div class="vid-meta">布局布线实战 · 高速信号</div>
+          </div>
+        </a>
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1cW411c7QL" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#4ade80,#16a34a);">🆓</div>
+          <div class="vid-info">
+            <div class="vid-title">立创EDA 教程</div>
+            <div class="vid-meta">免费开源EDA · 国产工具</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+    <!-- 通信协议 -->
+    <div class="vid-section">
+      <div class="vid-section-title">📡 通信协议</div>
+      <div class="vid-grid">
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1W7411G7Jk" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#38bdf8,#0891b2);">🔗</div>
+          <div class="vid-info">
+            <div class="vid-title">UART/SPI/I2C 协议详解</div>
+            <div class="vid-meta">三大串口协议 · 时序分析</div>
+          </div>
+        </a>
+        <a class="vid-card" href="https://www.bilibili.com/video/BV1GJ411E7vF" target="_blank">
+          <div class="vid-thumb" style="background:linear-gradient(135deg,#facc15,#ca8a04);">🌐</div>
+          <div class="vid-info">
+            <div class="vid-title">以太网/USB 高速接口</div>
+            <div class="vid-meta">进阶协议 · FPGA实现</div>
+          </div>
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Modal -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle">🎉</h3>
+    <p id="modalMsg"></p>
+    <button class="btn-close" onclick="closeModal()">继续加油</button>
+  </div>
+</div>
+
+<script>
+// ===== DATA =====
+const ROADMAP = [
+  { name: '布尔代数与逻辑门', cat: '数字电路', tag: 'easy', desc: '与或非门、真值表、卡诺图化简' },
+  { name: '组合逻辑电路', cat: '数字电路', tag: 'easy', desc: '加法器、多路选择器、编码器、译码器' },
+  { name: '触发器与寄存器', cat: '数字电路', tag: 'easy', desc: 'D触发器、JK触发器、锁存器原理' },
+  { name: '时序逻辑电路', cat: '数字电路', tag: 'mid', desc: '计数器、移位寄存器、时钟域概念' },
+  { name: '有限状态机 (FSM)', cat: '数字电路', tag: 'mid', desc: 'Moore/Mealy机、状态转移图' },
+  { name: 'Verilog 基础语法', cat: 'HDL', tag: 'easy', desc: 'module、wire/reg、always块、assign' },
+  { name: 'Verilog 组合逻辑建模', cat: 'HDL', tag: 'mid', desc: 'case/if-else、运算符、三目运算' },
+  { name: 'Verilog 时序逻辑建模', cat: 'HDL', tag: 'mid', desc: '时钟沿触发、复位、非阻塞赋值' },
+  { name: 'Testbench 与仿真', cat: 'HDL', tag: 'mid', desc: 'initial块、$display、波形查看' },
+  { name: 'FPGA 开发流程', cat: 'FPGA', tag: 'mid', desc: 'Vivado/Quartus 工程创建、综合、实现、下载' },
+  { name: 'FPGA 管脚约束', cat: 'FPGA', tag: 'mid', desc: 'XDC/SDC 文件、时序约束基础' },
+  { name: 'UART 通信', cat: '通信协议', tag: 'mid', desc: '波特率、起始位、数据帧、校验' },
+  { name: 'SPI / I2C 协议', cat: '通信协议', tag: 'mid', desc: '主从模式、时钟极性、地址寻址' },
+  { name: 'VGA 显示驱动', cat: 'FPGA', tag: 'hard', desc: '行场同步、时序参数、像素时钟' },
+  { name: 'RISC-V CPU 设计', cat: 'FPGA', tag: 'hard', desc: '取指译码执行、流水线、冒险处理' },
+  { name: '运算放大器', cat: '模拟电路', tag: 'mid', desc: '虚短虚断、反相/同相放大、加法器' },
+  { name: '电源电路设计', cat: '模拟电路', tag: 'hard', desc: 'LDO/DCDC、滤波、去耦电容' },
+  { name: 'PCB 原理图设计', cat: 'PCB', tag: 'mid', desc: 'KiCad/AD 使用、元件库、网络标签' },
+  { name: 'PCB Layout 布线', cat: 'PCB', tag: 'hard', desc: '叠层设计、阻抗匹配、差分走线' },
+  { name: 'STM32 入门', cat: '嵌入式', tag: 'mid', desc: 'GPIO、中断、定时器、ADC/DAC' },
+  { name: 'RTOS 基础', cat: '嵌入式', tag: 'hard', desc: 'FreeRTOS 任务调度、信号量、队列' },
+];
+
+const TIPS = [
+  '每次学习前先明确目标：今天要搞懂什么？',
+  '遇到不理解的概念，先画图再思考。',
+  '仿真波形是最好的老师，多看多分析。',
+  '每学完一个知识点，试着讲给别人听。',
+  '定期回顾之前学过的内容，防止遗忘。',
+  '动手做项目比纯看理论效率高 10 倍。',
+];
+
+// ===== STATE =====
+let settings = JSON.parse(localStorage.getItem('hw_settings')) || { pomo: 25, short: 5, long: 15, sound: true };
+let topics = JSON.parse(localStorage.getItem('hw_topics')) || ROADMAP.map(r => ({ ...r, done: false }));
+let tasks = JSON.parse(localStorage.getItem('hw_tasks_' + todayKey())) || [];
+let logs = JSON.parse(localStorage.getItem('hw_logs_' + todayKey())) || [];
+let weekData = JSON.parse(localStorage.getItem('hw_week')) || {};
+let pomosToday = parseInt(localStorage.getItem('hw_pomos_' + todayKey())) || 0;
+let minToday = parseInt(localStorage.getItem('hw_min_' + todayKey())) || 0;
+let totalMin = parseInt(localStorage.getItem('hw_totalMin')) || 0;
+let streak = parseInt(localStorage.getItem('hw_streak')) || 0;
+let lastDate = localStorage.getItem('hw_lastDate') || '';
+
+let timerMode = 'pomo';
+let totalSec = settings.pomo * 60;
+let remainSec = totalSec;
+let running = false;
+let interval = null;
+let pomoCount = 0;
+let audioCtx = null;
+
+const CIRC = 2 * Math.PI * 106;
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+}
+function dayKey(d) {
+  return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+}
+
+// ===== SAVE =====
+function saveAll() {
+  localStorage.setItem('hw_settings', JSON.stringify(settings));
+  localStorage.setItem('hw_topics', JSON.stringify(topics));
+  localStorage.setItem('hw_tasks_' + todayKey(), JSON.stringify(tasks));
+  localStorage.setItem('hw_logs_' + todayKey(), JSON.stringify(logs));
+  localStorage.setItem('hw_week', JSON.stringify(weekData));
+  localStorage.setItem('hw_pomos_' + todayKey(), pomosToday);
+  localStorage.setItem('hw_min_' + todayKey(), minToday);
+  localStorage.setItem('hw_totalMin', totalMin);
+  localStorage.setItem('hw_streak', streak);
+  localStorage.setItem('hw_lastDate', lastDate);
+}
+
+// ===== AUDIO =====
+function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+function playTone(f, dur, type='sine') {
+  if (!audioCtx) return;
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.25, audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime + dur);
+}
+function playDone() { initAudio(); playTone(523,.12); setTimeout(()=>playTone(659,.12),120); setTimeout(()=>playTone(784,.25),240); }
+function playClick() { initAudio(); playTone(800,.04,'square'); }
+
+// ===== PANELS =====
+function switchPanel(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.main-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.querySelector(`[data-panel="${name}"]`).classList.add('active');
+  playClick();
+}
+
+// ===== STREAK =====
+function updateStreak() {
+  const today = todayKey();
+  if (lastDate === today) return;
+  const y = new Date(); y.setDate(y.getDate()-1);
+  if (lastDate === dayKey(y)) { streak++; }
+  else { streak = 1; }
+  lastDate = today;
+  document.getElementById('streakNum').textContent = streak;
+  saveAll();
+}
+
+// ===== TIMER =====
+function switchTimerMode(m) {
+  if (running) return;
+  timerMode = m;
+  totalSec = settings[m === 'pomo' ? 'pomo' : m] * 60;
+  remainSec = totalSec;
+  document.querySelectorAll('.timer-mode').forEach(t => t.classList.remove('active'));
+  document.querySelector(`[data-m="${m}"]`).classList.add('active');
+  const c = document.getElementById('progressCircle');
+  c.className = 'progress-bar';
+  if (m === 'short') c.classList.add('short');
+  if (m === 'long') c.classList.add('long');
+  renderTimer();
+  playClick();
+}
+
+function renderTimer() {
+  const m = String(Math.floor(remainSec/60)).padStart(2,'0');
+  const s = String(remainSec%60).padStart(2,'0');
+  document.getElementById('timerDigits').textContent = `${m}:${s}`;
+  const pct = (totalSec - remainSec) / totalSec;
+  document.getElementById('progressCircle').setAttribute('stroke-dashoffset', CIRC * (1 - pct));
+  document.title = `${m}:${s} ⚡ 硬件学习`;
+}
+
+function toggleTimer() {
+  initAudio();
+  if (running) { pauseTimer(); } else { startTimer(); }
+}
+
+function startTimer() {
+  running = true;
+  document.getElementById('btnPlay').innerHTML = '⏸';
+  const names = { pomo: '专注学习中…', short: '短休中…', long: '长休中…' };
+  const lbl = document.getElementById('timerLabel');
+  lbl.textContent = names[timerMode]; lbl.classList.add('running');
+  const pr = document.getElementById('pulseRing');
+  pr.className = 'pulse-ring active';
+  interval = setInterval(() => {
+    remainSec--;
+    renderTimer();
+    if (remainSec <= 0) { clearInterval(interval); running = false; document.getElementById('btnPlay').innerHTML = '▶'; pr.className = 'pulse-ring'; lbl.classList.remove('running'); onTimerDone(); }
+  }, 1000);
+}
+
+function pauseTimer() {
+  clearInterval(interval); running = false;
+  document.getElementById('btnPlay').innerHTML = '▶';
+  document.getElementById('pulseRing').className = 'pulse-ring';
+  document.getElementById('timerLabel').textContent = '已暂停';
+  playClick();
+}
+
+function resetTimer() {
+  clearInterval(interval); running = false;
+  remainSec = totalSec;
+  document.getElementById('btnPlay').innerHTML = '▶';
+  document.getElementById('pulseRing').className = 'pulse-ring';
+  document.getElementById('timerLabel').textContent = '准备开始';
+  renderTimer(); playClick();
+}
+
+function skipTimer() {
+  clearInterval(interval); running = false;
+  document.getElementById('btnPlay').innerHTML = '▶';
+  document.getElementById('pulseRing').className = 'pulse-ring';
+  document.getElementById('timerLabel').classList.remove('running');
+  onTimerDone();
+}
+
+function onTimerDone() {
+  playDone();
+  if (timerMode === 'pomo') {
+    const mins = settings.pomo;
+    pomosToday++; minToday += mins; totalMin += mins; pomoCount++;
+    weekData[todayKey()] = (weekData[todayKey()] || 0) + mins;
+    addLog('pomo', `完成 ${mins} 分钟专注学习`);
+    // increment active task pomos
+    const active = tasks.find(t => !t.done);
+    if (active) { active.pomos++; saveTasks(); renderTasks(); }
+    updateStreak(); saveAll(); updateStats(); renderWeekChart(); renderLogs();
+    document.getElementById('todayPomos').textContent = pomosToday;
+    document.getElementById('todayMin').textContent = minToday;
+    showConfetti();
+    showModal('🍅 番茄完成！', `专注了 ${mins} 分钟！\n今日已完成 ${pomosToday} 个番茄钟。`);
+    if (pomoCount % 4 === 0) { switchTimerMode('long'); }
+    else { switchTimerMode('short'); }
+  } else {
+    showModal('⏰ 休息结束', '准备好继续学习硬件了吗？');
+    switchTimerMode('pomo');
+  }
+}
+
+// ===== TASKS =====
+function renderTasks() {
+  const el = document.getElementById('taskList');
+  if (!tasks.length) { el.innerHTML = '<div style="color:var(--muted);font-size:.8rem;text-align:center;padding:8px;">添加一个学习任务开始吧</div>'; return; }
+  el.innerHTML = tasks.map((t,i) => `
+    <div class="topic-item${t.done?' done':''}" onclick="toggleTask(${i})">
+      <div class="topic-check">${t.done?'✓':''}</div>
+      <span class="topic-name">${t.name}</span>
+      <span style="font-size:.7rem;color:var(--muted);background:rgba(255,255,255,.05);padding:2px 8px;border-radius:8px;">🍅${t.pomos}</span>
+      <button style="opacity:0;background:none;border:none;color:var(--muted);cursor:pointer;font-size:.8rem;padding:2px 6px;" onclick="event.stopPropagation();delTask(${i})" class="topic-item:hover{opacity:1}">✕</button>
+    </div>
+  `).join('');
+}
+function addTask() {
+  const input = document.getElementById('taskInput');
+  const name = input.value.trim(); if (!name) return;
+  tasks.push({ name, done: false, pomos: 0 });
+  input.value = ''; saveTasks(); renderTasks(); playClick();
+}
+function toggleTask(i) { tasks[i].done = !tasks[i].done; saveTasks(); renderTasks(); playClick(); }
+function delTask(i) { tasks.splice(i,1); saveTasks(); renderTasks(); }
+function saveTasks() { localStorage.setItem('hw_tasks_'+todayKey(), JSON.stringify(tasks)); }
+document.getElementById('taskInput').addEventListener('keydown', e => { if (e.key==='Enter') addTask(); });
+
+// ===== ROADMAP =====
+function renderRoadmap() {
+  const el = document.getElementById('roadmapList');
+  el.innerHTML = topics.map((t,i) => `
+    <div class="roadmap-item${t.done?' done':''}" onclick="toggleTopic(${i})">
+      <div class="rm-header">
+        <div class="rm-check">${t.done?'✓':''}</div>
+        <span class="rm-name">${t.name}</span>
+        <span class="rm-tag ${t.tag}">${{easy:'基础',mid:'进阶',hard:'困难'}[t.tag]}</span>
+      </div>
+      <div class="rm-desc">${t.desc} · ${t.cat}</div>
+    </div>
+  `).join('');
+}
+
+// ===== TOPICS =====
+let currentCat = '全部';
+function renderCatFilters() {
+  const cats = ['全部', ...new Set(topics.map(t => t.cat))];
+  const el = document.getElementById('catFilters');
+  el.innerHTML = cats.map(c => `<button class="cat-btn${c===currentCat?' active':''}" onclick="filterCat('${c}')">${c}</button>`).join('');
+}
+function filterCat(cat) { currentCat = cat; renderCatFilters(); renderTopics(); playClick(); }
+
+function renderTopics() {
+  const el = document.getElementById('topicList');
+  const filtered = currentCat === '全部' ? topics : topics.filter(t => t.cat === currentCat);
+  el.innerHTML = filtered.map((t,_) => {
+    const i = topics.indexOf(t);
+    return `<li class="topic-item${t.done?' done':''}" onclick="toggleTopic(${i})">
+      <div class="topic-check">${t.done?'✓':''}</div>
+      <span class="topic-name">${t.name}</span>
+      <span class="topic-tag ${t.tag}">${{easy:'基础',mid:'进阶',hard:'困难'}[t.tag]}</span>
+    </li>`;
+  }).join('');
+  updateProgress();
+}
+
+function toggleTopic(i) {
+  topics[i].done = !topics[i].done;
+  if (topics[i].done) {
+    showToast(`✅ 完成：${topics[i].name}`);
+    addLog('topic', `完成知识点：${topics[i].name}`);
+    if (topics.every(t => t.done)) { showConfetti(); showModal('🏆 全部完成！', '所有知识点都学完了！你是硬件大师！'); }
+  }
+  saveAll(); renderTopics(); renderRoadmap(); renderLogs();
+}
+
+function addTopic() {
+  const input = document.getElementById('newTopicInput');
+  const cat = document.getElementById('newTopicCat').value;
+  const tag = document.getElementById('newTopicTag').value;
+  const name = input.value.trim(); if (!name) return;
+  topics.push({ name, cat, tag, done: false, desc: '自定义知识点' });
+  input.value = ''; saveAll(); renderTopics(); renderRoadmap(); renderCatFilters();
+  showToast('📌 已添加新知识点');
+}
+document.getElementById('newTopicInput').addEventListener('keydown', e => { if (e.key==='Enter') addTopic(); });
+
+// ===== PROGRESS =====
+function updateProgress() {
+  const done = topics.filter(t => t.done).length;
+  const total = topics.length;
+  const pct = total ? Math.round(done/total*100) : 0;
+  document.getElementById('progressPct').textContent = pct + '%';
+  document.getElementById('statDone').textContent = done;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statTodayMin').textContent = minToday + ' 分钟';
+  document.getElementById('statAllMin').textContent = totalMin + ' 分钟';
+  const ring = document.getElementById('progressRing');
+  const circ = 2 * Math.PI * 42;
+  ring.setAttribute('stroke-dashoffset', circ * (1 - pct/100));
+}
+
+// ===== STATS =====
+function updateStats() {
+  document.getElementById('todayPomos').textContent = pomosToday;
+  document.getElementById('todayMin').textContent = minToday;
+}
+
+// ===== WEEK CHART =====
+function renderWeekChart() {
+  const el = document.getElementById('weekChart');
+  el.innerHTML = '';
+  const days = ['日','一','二','三','四','五','六'];
+  const today = new Date();
+  let maxV = 1;
+  const entries = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today); d.setDate(d.getDate()-i);
+    const key = dayKey(d); const val = weekData[key] || 0;
+    if (val > maxV) maxV = val;
+    entries.push({ day: days[d.getDay()], val, isToday: i===0 });
+  }
+  entries.forEach(e => {
+    const h = Math.max(2, e.val/maxV * 90);
+    el.innerHTML += `<div class="week-col"><div class="week-val">${e.val>0?e.val+'分':''}</div><div class="week-bar${e.isToday?' today':''}" style="height:${h}px"></div><div class="week-day">${e.day}</div></div>`;
+  });
+}
+
+// ===== LOGS =====
+function addLog(type, text) {
+  const now = new Date();
+  const time = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
+  logs.unshift({ time, text, type });
+  if (logs.length > 50) logs.pop();
+}
+function renderLogs() {
+  const el = document.getElementById('logList');
+  if (!logs.length) { el.innerHTML = '<div style="color:var(--muted);font-size:.8rem;padding:8px;">暂无记录</div>'; return; }
+  el.innerHTML = logs.map(l => `<div class="log-entry"><div class="log-dot ${l.type}"></div><span class="log-time">${l.time}</span><span>${l.text}</span></div>`).join('');
+}
+
+// ===== TIPS =====
+function showTip() {
+  document.getElementById('dailyTip').textContent = TIPS[Math.floor(Math.random()*TIPS.length)];
+}
+
+// ===== TOAST =====
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ===== MODAL =====
+function showModal(title, msg) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalMsg').textContent = msg;
+  document.getElementById('modalBg').classList.add('show');
+}
+function closeModal() { document.getElementById('modalBg').classList.remove('show'); }
+
+// ===== CONFETTI =====
+function showConfetti() {
+  const colors = ['#38bdf8','#818cf8','#4ade80','#fb923c','#f87171','#facc15'];
+  for (let i = 0; i < 40; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.style.left = Math.random()*100+'vw';
+    el.style.background = colors[Math.floor(Math.random()*colors.length)];
+    el.style.animationDelay = Math.random()*1.5+'s';
+    el.style.width = (6+Math.random()*8)+'px';
+    el.style.height = (6+Math.random()*8)+'px';
+    el.style.borderRadius = Math.random()>0.5?'50%':'2px';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4500);
+  }
+}
+
+// ===== SETTINGS =====
+function adj(key, delta) {
+  const limits = { pomo:[5,60], short:[1,30], long:[5,60] };
+  settings[key] = Math.max(limits[key][0], Math.min(limits[key][1], settings[key]+delta));
+  document.getElementById('s'+key.charAt(0).toUpperCase()+key.slice(1)).textContent = settings[key];
+  if ((timerMode==='pomo'&&key==='pomo') || (timerMode===key)) {
+    if (!running) { totalSec = settings[key]*60; remainSec = totalSec; renderTimer(); }
+  }
+  saveAll();
+}
+
+// ===== INIT =====
+function init() {
+  // streak
+  const today = todayKey();
+  const y = new Date(); y.setDate(y.getDate()-1);
+  if (lastDate && lastDate !== today && lastDate !== dayKey(y)) streak = 0;
+  document.getElementById('streakNum').textContent = streak;
+  document.getElementById('todayPomos').textContent = pomosToday;
+  document.getElementById('todayMin').textContent = minToday;
+  document.getElementById('sPomo').textContent = settings.pomo;
+  document.getElementById('sShort').textContent = settings.short;
+  document.getElementById('sLong').textContent = settings.long;
+
+  totalSec = settings[timerMode==='pomo'?'pomo':timerMode] * 60;
+  remainSec = totalSec;
+  renderTimer();
+  renderRoadmap();
+  renderCatFilters();
+  renderTopics();
+  renderTasks();
+  updateStats();
+  renderWeekChart();
+  renderLogs();
+  showTip();
+}
+
+init();
+</script>
+</body>
+</html>
